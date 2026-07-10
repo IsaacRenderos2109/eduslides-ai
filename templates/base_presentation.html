@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      color: var(--ink);
+      letter-spacing: 0;
+      overflow: hidden;
+    }
+    button {
+      font: inherit;
+      border: 0;
+      cursor: pointer;
+      color: inherit;
+    }
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+    .deck-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 14px;
+      padding: 18px;
+      background: var(--deck-bg);
+    }
+    .deck {
+      width: min(100%, 1320px);
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      min-height: 0;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      min-height: min(72vw, calc(100vh - 114px));
+      max-height: calc(100vh - 114px);
+      overflow: hidden;
+      padding: 38px 44px;
+      position: relative;
+      isolation: isolate;
+    }
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .slide::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      bottom: -110px;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.68), rgba(255,255,255,0) 68%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    .format-16-9 .slide {
+      aspect-ratio: 16 / 9;
+      min-height: auto;
+    }
+    .format-full .slide {
+      min-height: calc(100vh - 114px);
+      aspect-ratio: auto;
+    }
+    .format-print .slide {
+      min-height: auto;
+      aspect-ratio: 16 / 9;
+    }
+    .slide.active {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+    }
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 22px;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .title-group { min-width: 0; }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge,
+    .decor-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 15px;
+      white-space: nowrap;
+      box-shadow: 0 7px 18px rgba(15, 23, 42, .10);
+    }
+    .badge {
+      background: var(--primary);
+      color: #fff;
+    }
+    .decor-chip {
+      background: var(--accent);
+      color: #172033;
+    }
+    .slide-number {
+      color: var(--muted);
+      font-weight: 900;
+      white-space: nowrap;
+      background: rgba(255,255,255,.66);
+      border-radius: 999px;
+      padding: 9px 13px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+    }
+    h1 {
+      margin: 12px 0 0;
+      color: var(--primary);
+      font-size: var(--title-size);
+      line-height: 1.06;
+      overflow-wrap: anywhere;
+      letter-spacing: 0;
+    }
+    .cover h1 {
+      font-size: var(--cover-title-size);
+      max-width: 900px;
+    }
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: var(--subtitle-size);
+      line-height: 1.32;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+    .cover-meta {
+      display: inline-flex;
+      margin: 18px 0 0;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.72);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 8px 20px rgba(15,23,42,.10);
+    }
+    .slide-main {
+      min-height: 0;
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .content-area {
+      min-width: 0;
+      font-size: var(--body-size);
+      width: 100%;
+      max-width: 100%;
+    }
+    .content-box {
+      background: rgba(255,255,255,.76);
+      border: 1px solid rgba(255,255,255,.76);
+      border-radius: var(--card-radius);
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(15,23,42,.09);
+      backdrop-filter: blur(8px);
+    }
+    .content-box p {
+      margin: 0 0 14px;
+      line-height: 1.43;
+    }
+    .content-box p:last-child { margin-bottom: 0; }
+    .bullets {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .bullet {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 13px;
+      align-items: start;
+      padding: 20px 24px;
+      border-radius: var(--card-radius);
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 10px 26px rgba(15,23,42,.08);
+      font-weight: 800;
+      line-height: 1.32;
+      overflow-wrap: anywhere;
+      border: 1px solid rgba(255,255,255,.70);
+    }
+    .bullet::before {
+      content: "";
+      width: 24px;
+      height: 24px;
+      margin-top: 3px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--secondary), var(--accent));
+      box-shadow: 0 0 0 7px rgba(255,255,255,.62);
+    }
+    .extra-ideas {
+      display: inline-flex;
+      margin-top: 12px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .note {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-left: 7px solid var(--accent);
+      border-radius: var(--card-radius);
+      background: rgba(255,255,255,.72);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(15,23,42,.08);
+    }
+    .layout-cover {
+      grid-template-rows: 1fr;
+      padding: 48px 56px;
+    }
+    .layout-cover .slide-header {
+      align-self: end;
+    }
+    .layout-cover .slide-main {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: end;
+    }
+    .no-visual .slide-main,
+    .layout-cover.no-visual .slide-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .layout-cover .content-box {
+      background: rgba(255,255,255,.58);
+      font-weight: 900;
+    }
+    .layout-list-cards .bullets {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .layout-list-cards .bullet {
+      grid-template-columns: 1fr;
+      min-height: 112px;
+      align-content: center;
+      text-align: center;
+    }
+    .layout-list-cards .bullet::before {
+      margin: 0 auto 2px;
+      border-radius: 50%;
+    }
+    .layout-activity-notebook .content-box,
+    .layout-activity-computer .content-box {
+      border: 3px dashed var(--secondary);
+      background:
+        linear-gradient(#ffffff 0 0) padding-box,
+        repeating-linear-gradient(0deg, transparent 0 30px, rgba(37,99,235,.12) 31px 32px);
+    }
+    .layout-activity-computer .content-box {
+      border-style: solid;
+      border-color: var(--primary);
+      background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(224,247,255,.88));
+    }
+    .layout-activity-notebook .bullet::before { background: var(--accent); }
+    .layout-activity-computer .bullet::before {
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+    .layout-question .slide-main,
+    .layout-closing .slide-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .layout-question .content-box {
+      border: 4px solid var(--secondary);
+      font-size: 1.08em;
+      font-weight: 900;
+    }
+    .layout-closing h1 {
+      color: var(--secondary);
+    }
+    .layout-steps .bullet {
+      counter-increment: step;
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+    .layout-activity-notebook .bullets,
+    .layout-activity-computer .bullets,
+    .layout-question .bullets,
+    .layout-steps .bullets {
+      grid-template-columns: 1fr;
+    }
+    .layout-steps .bullets {
+      counter-reset: step;
+    }
+    .layout-steps .bullet::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      border-radius: 50%;
+    }
+    .theme-tecnologia-educativa .slide-number,
+    .theme-tecnologia-educativa .badge,
+    .theme-tecnologia-educativa .decor-chip {
+      border: 1px solid rgba(6,182,212,.28);
+    }
+    .theme-tecnologia-educativa .content-box,
+    .theme-tecnologia-educativa .bullet {
+      background: rgba(255,255,255,.78);
+      box-shadow: 0 12px 32px rgba(37, 99, 235, .12);
+    }
+    .theme-pizarra-creativa .slide {
+      border: 10px solid #8b5e34;
+    }
+    .theme-pizarra-creativa .content-box,
+    .theme-pizarra-creativa .bullet,
+    .theme-pizarra-creativa .slide-number {
+      background: rgba(255, 248, 220, .12);
+      border-color: rgba(255,255,255,.18);
+      color: var(--ink);
+    }
+    .theme-pizarra-creativa .bullet {
+      color: #fffde7;
+    }
+    .theme-pizarra-creativa .note {
+      background: #fff8dc;
+      color: #243047;
+    }
+    .theme-formal-escolar .slide::after,
+    .theme-minimalista-moderno .slide::after {
+      opacity: .25;
+    }
+    .theme-minimalista-moderno .content-box,
+    .theme-minimalista-moderno .bullet {
+      box-shadow: none;
+      border: 1px solid #e2e8f0;
+    }
+    .controls {
+      width: min(100%, 1320px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: auto auto 1fr auto auto auto;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-button,
+    .icon-button {
+      min-height: 46px;
+      min-width: 46px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.86);
+      box-shadow: var(--button-shadow);
+      color: var(--primary);
+      font-weight: 900;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .nav-button {
+      padding: 0 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-button:hover,
+    .icon-button:hover {
+      transform: translateY(-2px);
+      background: #fff;
+    }
+    .progress-track {
+      height: 13px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.58);
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.08);
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+      transition: width .25s ease;
+    }
+    .counter {
+      font-weight: 900;
+      color: var(--ink);
+      min-width: 86px;
+      text-align: center;
+      background: rgba(255,255,255,.78);
+      border-radius: 999px;
+      padding: 11px 14px;
+      box-shadow: var(--button-shadow);
+    }
+    .text-small .content-area { font-size: calc(var(--body-size) * .9); }
+    .text-normal .content-area { font-size: var(--body-size); }
+    .text-large .content-area { font-size: calc(var(--body-size) * 1.08); }
+    .text-xlarge .content-area { font-size: calc(var(--body-size) * 1.16); }
+    @keyframes slideIn {
+      from { opacity: .78; transform: translateY(8px) scale(.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    {{ theme_css | safe }}
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      .deck-shell { min-height: 100svh; padding: 10px; }
+      .slide,
+      .format-16-9 .slide,
+      .format-full .slide,
+      .format-print .slide {
+        aspect-ratio: auto;
+        min-height: calc(100svh - 104px);
+        max-height: none;
+        padding: 24px;
+      }
+      .slide-main,
+      .layout-cover .slide-main,
+      .layout-question .slide-main,
+      .layout-closing .slide-main {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .layout-list-cards .bullets {
+        grid-template-columns: 1fr;
+      }
+      h1,
+      .cover h1 {
+        font-size: 34px;
+      }
+      .subtitle { font-size: 18px; }
+      .content-area { font-size: 19px; }
+      .controls {
+        grid-template-columns: auto auto 1fr auto auto;
+      }
+      .nav-label { display: none; }
+      .counter { min-width: 72px; }
+    }
+    @media print {
+      body {
+        background: #fff;
+        overflow: visible;
+      }
+      .deck-shell {
+        display: block;
+        padding: 0;
+        background: #fff;
+      }
+      .deck {
+        display: block;
+        width: 100%;
+      }
+      .slide,
+      .slide.active {
+        display: grid;
+        page-break-after: always;
+        width: 100%;
+        min-height: auto;
+        max-height: none;
+        aspect-ratio: 16 / 9;
+        box-shadow: none;
+        border: 1px solid #ddd;
+        border-radius: 0;
+        overflow: hidden;
+      }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body class="{{ text_size_class }} {{ format_class }} {{ theme_class }}">
+  <main class="deck-shell">
+    <div class="deck" id="deck" data-config='{{ config_json }}'>
+      {% for slide in slides %}
+      <section class="slide {{ slide.type }} {{ slide.layout }}{% if not slide.has_visual %} no-visual{% endif %}{% if loop.first %} active{% endif %}" data-slide="{{ loop.index0 }}">
+        <header class="slide-header">
+          <div class="title-group">
+            <div class="badge-row">
+              <span class="badge">{{ slide.badge }}</span>
+              <span class="decor-chip premium-only">{{ theme.style_name }}</span>
+            </div>
+            <h1>{{ slide.title }}</h1>
+            {% if slide.subtitle %}
+            <p class="subtitle">{{ slide.subtitle }}</p>
+            {% endif %}
+            {% if slide.type == "cover" and slide.meta_line %}
+            <p class="cover-meta">{{ slide.meta_line }}</p>
+            {% endif %}
+          </div>
+          <div class="slide-number">{{ loop.index }} / {{ slides|length }}</div>
+        </header>
+        <div class="slide-main">
+          <div class="content-area fit-area">
+            {% if slide.content_html and slide.type != "cover" %}
+            <div class="content-box">{{ slide.content_html | safe }}</div>
+            {% endif %}
+            {% if slide.bullets %}
+            <ul class="bullets">
+              {% for bullet in slide.bullets %}
+              <li class="bullet">{{ bullet }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+            {% if slide.extra_count %}
+            <span class="extra-ideas">+{{ slide.extra_count }} ideas resumidas para evitar saturación</span>
+            {% endif %}
+            {% if slide.teacher_notes %}
+            <div class="note"><strong>Nota docente:</strong> {{ slide.teacher_notes }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    <nav class="controls" aria-label="Controles de presentacion">
+      <button class="nav-button" id="prevBtn" type="button" title="Anterior"><span aria-hidden="true">&#8592;</span><span class="nav-label">Anterior</span></button>
+      <button class="nav-button" id="nextBtn" type="button" title="Siguiente"><span class="nav-label">Siguiente</span><span aria-hidden="true">&#8594;</span></button>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="counter" id="counter">1 / {{ slides|length }}</span>
+      <button class="icon-button" id="fullscreenBtn" type="button" title="Pantalla completa" aria-label="Pantalla completa">&#9974;</button>
+      <button class="icon-button" id="printBtn" type="button" title="Imprimir" aria-label="Imprimir">&#9113;</button>
+    </nav>
+  </main>
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const counter = document.getElementById("counter");
+      const progressFill = document.getElementById("progressFill");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      const printBtn = document.getElementById("printBtn");
+      let current = 0;
+
+      function fitActiveSlide() {
+        const slide = slides[current];
+        if (!slide) return;
+        const area = slide.querySelector(".fit-area");
+        if (!area) return;
+        area.style.fontSize = "";
+        let attempts = 0;
+        while (slide.scrollHeight > slide.clientHeight && attempts < 8) {
+          const size = parseFloat(getComputedStyle(area).fontSize);
+          area.style.fontSize = Math.max(16, size - 1.5) + "px";
+          attempts += 1;
+        }
+      }
+
+      function showSlide(index) {
+        if (!slides.length) return;
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+        });
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        window.requestAnimationFrame(fitActiveSlide);
+      }
+
+      function next() { showSlide(current + 1); }
+      function prev() { showSlide(current - 1); }
+
+      prevBtn.addEventListener("click", prev);
+      nextBtn.addEventListener("click", next);
+      printBtn.addEventListener("click", () => window.print());
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          next();
+        }
+        if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          prev();
+        }
+        if (event.key === "Home") showSlide(0);
+        if (event.key === "End") showSlide(slides.length - 1);
+      });
+      window.addEventListener("resize", fitActiveSlide);
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Variables locales y secretos
+.env
+.env.*
+!.env.example
+
+# Salidas generadas por EduSlides AI
+exports/
+logs/
+release/
+dist/
+build/
+*.html
+!templates/**/*.html
+*.zip
+*.7z
+*.rar
+
+# Dependencias offline pesadas
+vendor/wheels/
+*.whl
+
+# Ollama/modelos locales
+models/
+ollama/
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Streamlit y caches locales
+.streamlit/secrets.toml
+.streamlit/cache/
+.streamlit/runtime/
+
+# Sistema/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

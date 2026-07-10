@@ -1,0 +1,6 @@
+/* Referencia del tema. El HTML descargado embebe el CSS real desde theme_engine.py. */
+:root {
+  --primary: #2563eb;
+  --secondary: #06b6d4;
+  --accent: #a7f3d0;
+}

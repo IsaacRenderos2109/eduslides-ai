@@ -1,0 +1,6 @@
+/* Theme reference file. The downloadable HTML embeds equivalent CSS automatically. */
+:root {
+  --primary: #0077b6;
+  --secondary: #00b4d8;
+  --accent: #90e0ef;
+}
